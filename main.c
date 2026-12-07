@@ -2,33 +2,29 @@
 #include "storage.h"
 
 int main(void) {
-    Database db;
-    db.count = 0;
+    Node *head = NULL;
 
-    loadFromFile(&db, "garden.txt");
+    loadFromFile(&head, "garden.txt");
+
     int choice;
-
     do {
         printMenu();
         if (scanf("%d", &choice) != 1) {
-            clearInputBuffer();
-            choice = -1;
+            clearInputBuffer(); choice = -1;
         } else {
             clearInputBuffer();
         }
 
         switch (choice) {
-            case 1: printAll(&db); break;
-            case 2: addProduct(&db); break;
-            case 3: deleteProduct(&db); break;
-            case 4: editProduct(&db); break;
-            case 5: searchByName(&db); break;
-            case 6: searchByCategory(&db); break;
-            case 7: searchByPriceRange(&db); break;
-            case 8: /* sortByPrice(&db);        */ break;
-            case 9: /* printStats(&db);         */ break;
+            case 1: printAll(head); break;
+            case 2: addProduct(&head); break;
+            case 3: deleteProduct(&head); break;
+            case 4: editProduct(head); break;
+            case 5: searchByName(head); break;
+            case 6: searchByCategory(head); break;
+            case 7: searchByPriceRange(head); break;
             case 0: 
-                saveToFile(&db, "garden.txt");
+                saveToFile(head, "garden.txt"); 
                 printf("Выход...\n"); 
                 break;
             default: printf("Неверный пункт\n");

@@ -1,50 +1,38 @@
-#include "storage.h"
-#include "garden.h"
-#include <stdio.h>
+#include <storage.h>
 
-void saveToFile(const Database *db, const char *filename) {
-    FILE *f = fopen(filename, "w");
-    if (f == NULL) {
-        printf("Ошибка: не удалось открыть файл для записи.\n");
-        return;
-    }
-
-    for (int i = 0; i < db->count; i++) {
-        const Product *p = &db->items[i];
-        fprintf(f, "%d\n", p->id);
-        fprintf(f, "%s\n", p->name);
-        fprintf(f, "%s\n", p->category);
-        fprintf(f, "%.2f\n", p->price);
-        fprintf(f, "%d\n", p->quantity);
-    }
-
-    fclose(f);
-    printf("Данные сохранены в файл %s\n", filename);
-}
-
-void loadFromFile(Database *db, const char *filename) {
+void loadFromFile(Node **head, const char *filename) {
     FILE *f = fopen(filename, "r");
-    if (f == NULL) {
-        return; 
-    }
+    if (!f) return;
 
-    db->count = 0;
+    *head = NULL;
+    char buffer[100];
     
-    while (db->count < MAX_PRODUCTS && fscanf(f, "%d\n", &db->items[db->count].id) == 1) {
-        Product *p = &db->items[db->count];
+    while (fgets(buffer, sizeof(buffer), f) != NULL) {
+        Node *newNode = (Node*)malloc(sizeof(Node));
+        newNode->data.id = atoi(buffer);
         
-        fgets(p->name, sizeof(p->name), f);
-        p->name[strcspn(p->name, "\n")] = '\0';
+        fgets(newNode->data.name, sizeof(newNode->data.name), f);
+        newNode->data.name[strcspn(newNode->data.name, "\n")] = '\0';
         
-        fgets(p->category, sizeof(p->category), f);
-        p->category[strcspn(p->category, "\n")] = '\0';
+        fgets(newNode->data.category, sizeof(newNode->data.category), f);
+        newNode->data.category[strcspn(newNode->data.category, "\n")] = '\0';
         
-        fscanf(f, "%f\n", &p->price);
-        fscanf(f, "%d\n", &p->quantity);
+        fgets(buffer, sizeof(buffer), f);
+        newNode->data.price = atof(buffer);
         
-        db->count++;
+        fgets(buffer, sizeof(buffer), f);
+        newNode->data.quantity = atoi(buffer);
+        
+        newNode->next = NULL;
+        
+        // Добавляем в конец
+        if (*head == NULL) {
+            *head = newNode;
+        } else {
+            Node *temp = *head;
+            while (temp->next != NULL) temp = temp->next;
+            temp->next = newNode;
+        }
     }
-
     fclose(f);
-    printf("Загружено товаров из файла: %d\n", db->count);
 }

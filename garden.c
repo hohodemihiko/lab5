@@ -1,15 +1,15 @@
 #include "garden.h"
 
 void printMenu(void) {
-    printf("\n=== Сад ===\n");
-    printf("1 - показать все товары\n");
-    printf("2 - добавить товар\n");
-    printf("3 - удалить товар\n");
-    printf("4 - редактировать товар\n");
-    printf("5 - поиск по названию\n");
-    printf("6 - поиск по категории\n");
-    printf("7 - поиск по цене\n");
-    printf("0 - выход\n");
+    printf("\n=== БАЗА ДАННЫХ: САД ===\n");
+    printf("1 - Показать все товары\n");
+    printf("2 - Добавить товар\n");
+    printf("3 - Удалить товар\n");
+    printf("4 - Редактировать товар\n");
+    printf("5 - Поиск по названию\n");
+    printf("6 - Поиск по категории\n");
+    printf("7 - Поиск по цене (диапазон)\n");
+    printf("0 - Выход (с сохранением)\n");
     printf("Выбор: ");
 }
 
@@ -26,139 +26,152 @@ void readString(char *buf, int size) {
     buf[strcspn(buf, "\n")] = '\0';
 }
 
-void printAll(const Database *db) {
-    if (db->count == 0) {
+void printAll(const Node *head) {
+    if (head == NULL) {
         printf("База данных пуста.\n");
         return;
     }
 
     printf("\n%-5s %-25s %-15s %-10s %-8s\n", "ID", "Название", "Категория", "Цена", "Кол-во");
     printf("---------------------------------------------------------------\n");
-    for (int i = 0; i < db->count; i++) {
-        const Product *p = &db->items[i];
+    
+    const Node *current = head;
+    while (current != NULL) {
         printf("%-5d %-25s %-15s %-10.2f %-8d\n", 
-               p->id, p->name, p->category, p->price, p->quantity);
+               current->data.id, current->data.name, current->data.category, 
+               current->data.price, current->data.quantity);
+        current = current->next;
     }
     printf("---------------------------------------------------------------\n");
 }
 
-void addProduct(Database *db) {
-    if (db->count >= MAX_PRODUCTS) {
-        printf("Ошибка: База данных заполнена!\n");
+
+void addProduct(Node **head) {
+    Node *newNode = (Node*)malloc(sizeof(Node));
+    if (newNode == NULL) {
+        printf("Ошибка: не удалось выделить память.\n");
         return;
     }
 
-    Product *p = &db->items[db->count];
-
-    p->id = (db->count == 0) ? 1 : db->items[db->count - 1].id + 1;
+    int max_id = 0;
+    Node *temp = *head;
+    while (temp != NULL) {
+        if (temp->data.id > max_id) max_id = temp->data.id;
+        temp = temp->next;
+    }
+    newNode->data.id = max_id + 1;
 
     printf("Введите название: ");
-    readString(p->name, sizeof(p->name));
+    readString(newNode->data.name, sizeof(newNode->data.name));
     printf("Введите категорию: ");
-    readString(p->category, sizeof(p->category));
-
+    readString(newNode->data.category, sizeof(newNode->data.category));
     printf("Введите цену: ");
-    scanf("%f", &p->price);
+    scanf("%f", &newNode->data.price);
     clearInputBuffer();
-
     printf("Введите количество: ");
-    scanf("%d", &p->quantity);
+    scanf("%d", &newNode->data.quantity);
     clearInputBuffer();
 
-    db->count++;
-    printf("Товар успешно добавлен! (ID: %d)\n", p->id);
+    newNode->next = NULL;
+    if (*head == NULL) {
+        *head = newNode;
+        Node *current = *head;
+        while (current->next != NULL) {
+            current = current->next;
+        }
+        current->next = newNode;
+    }
+    printf("Товар успешно добавлен! (ID: %d)\n", newNode->data.id);
 }
 
-void deleteProduct(Database *db) {
+
+void deleteProduct(Node **head) {
     int id;
     printf("Введите ID товара для удаления: ");
     scanf("%d", &id);
     clearInputBuffer();
 
-    int pos = -1;
-    for (int i = 0; i < db->count; i++) {
-        if (db->items[i].id == id) {
-            pos = i;
-            break;
-        }
+    Node *current = *head;
+    Node *prev = NULL;
+
+
+    while (current != NULL && current->data.id != id) {
+        prev = current;
+        current = current->next;
     }
 
-
-    if (pos == -1) {
+    if (current == NULL) {
         printf("Товар с ID %d не найден.\n", id);
         return;
     }
 
 
-    for (int i = pos; i < db->count - 1; i++) {
-        db->items[i] = db->items[i + 1];
+    if (prev == NULL) {
+        *head = current->next;
+    } else {
+        prev->next = current->next;
     }
 
-    db->count--;
+    free(current);
     printf("Товар с ID %d успешно удален!\n", id);
 }
 
-void editProduct(Database *db) {
+
+void editProduct(Node *head) {
     int id;
     printf("Введите ID товара для редактирования: ");
     scanf("%d", &id);
     clearInputBuffer();
 
-    int pos = -1;
-    for (int i = 0; i < db->count; i++) {
-        if (db->items[i].id == id) {
-            pos = i;
-            break;
-        }
+    Node *current = head;
+
+    while (current != NULL && current->data.id != id) {
+        current = current->next;
     }
 
-    if (pos == -1) {
+    if (current == NULL) {
         printf("Товар с ID %d не найден.\n", id);
         return;
     }
 
-    
-    Product *p = &db->items[pos];
-    
-    printf("Текущее название: %s\n", p->name);
-    printf("Введите новое название (или нажмите Enter, чтобы оставить): ");
+    printf("Текущее название: %s\n", current->data.name);
+    printf("Введите новое название (или Enter, чтобы оставить): ");
     char buffer[50];
     readString(buffer, sizeof(buffer));
     if (buffer[0] != '\0') {
-        strcpy(p->name, buffer);
+        strcpy(current->data.name, buffer);
     }
 
-    printf("Текущая категория: %s\n", p->category);
+    printf("Текущая категория: %s\n", current->data.category);
     printf("Введите новую категорию: ");
     readString(buffer, sizeof(buffer));
     if (buffer[0] != '\0') {
-        strcpy(p->category, buffer);
+        strcpy(current->data.category, buffer);
     }
 
-    printf("Текущая цена: %.2f\n", p->price);
+    printf("Текущая цена: %.2f\n", current->data.price);
     printf("Введите новую цену (или -1, чтобы оставить): ");
     float new_price;
     scanf("%f", &new_price);
     clearInputBuffer();
     if (new_price != -1.0f) {
-        p->price = new_price;
+        current->data.price = new_price;
     }
 
-    printf("Текущее количество: %d\n", p->quantity);
+    printf("Текущее количество: %d\n", current->data.quantity);
     printf("Введите новое количество (или -1, чтобы оставить): ");
     int new_quantity;
     scanf("%d", &new_quantity);
     clearInputBuffer();
     if (new_quantity != -1) {
-        p->quantity = new_quantity;
+        current->data.quantity = new_quantity;
     }
 
     printf("Товар успешно отредактирован!\n");
 }
 
-
-void searchByName(const Database *db) {
-    if (db->count == 0) { printf("База пуста.\n"); return; }
+void searchByName(const Node *head) {
+    if (head == NULL) { printf("База пуста.\n"); return; }
 
     char query[50];
     printf("Введите часть названия для поиска: ");
@@ -166,12 +179,15 @@ void searchByName(const Database *db) {
 
     int found = 0;
     printf("\n--- Результаты поиска ---\n");
-    for (int i = 0; i < db->count; i++) {
-        if (strstr(db->items[i].name, query) != NULL) {
+    
+    const Node *current = head;
+    while (current != NULL) {
+        if (strstr(current->data.name, query) != NULL) {
             printf("ID: %-3d | Название: %-20s | Цена: %.2f\n", 
-                   db->items[i].id, db->items[i].name, db->items[i].price);
+                   current->data.id, current->data.name, current->data.price);
             found++;
         }
+        current = current->next;
     }
     
     if (found == 0) {
@@ -181,8 +197,8 @@ void searchByName(const Database *db) {
     }
 }
 
-void searchByCategory(const Database *db) {
-    if (db->count == 0) { printf("База пуста.\n"); return; }
+void searchByCategory(const Node *head) {
+    if (head == NULL) { printf("База пуста.\n"); return; }
 
     char query[30];
     printf("Введите категорию для поиска (например, 'Саженцы'): ");
@@ -190,12 +206,15 @@ void searchByCategory(const Database *db) {
 
     int found = 0;
     printf("\n--- Результаты поиска ---\n");
-    for (int i = 0; i < db->count; i++) {
-        if (strcmp(db->items[i].category, query) == 0) {
+    
+    const Node *current = head;
+    while (current != NULL) {
+        if (strcmp(current->data.category, query) == 0) {
             printf("ID: %-3d | Название: %-20s | Цена: %.2f\n", 
-                   db->items[i].id, db->items[i].name, db->items[i].price);
+                   current->data.id, current->data.name, current->data.price);
             found++;
         }
+        current = current->next;
     }
     
     if (found == 0) {
@@ -205,8 +224,9 @@ void searchByCategory(const Database *db) {
     }
 }
 
-void searchByPriceRange(const Database *db) {
-    if (db->count == 0) { printf("База пуста.\n"); return; }
+
+void searchByPriceRange(const Node *head) {
+    if (head == NULL) { printf("База пуста.\n"); return; }
 
     float min_price, max_price;
     printf("Введите минимальную цену: ");
@@ -223,12 +243,15 @@ void searchByPriceRange(const Database *db) {
 
     int found = 0;
     printf("\n--- Результаты поиска ---\n");
-    for (int i = 0; i < db->count; i++) {
-        if (db->items[i].price >= min_price && db->items[i].price <= max_price) {
+    
+    const Node *current = head;
+    while (current != NULL) {
+        if (current->data.price >= min_price && current->data.price <= max_price) {
             printf("ID: %-3d | Название: %-20s | Цена: %.2f\n", 
-                   db->items[i].id, db->items[i].name, db->items[i].price);
+                   current->data.id, current->data.name, current->data.price);
             found++;
         }
+        current = current->next;
     }
     
     if (found == 0) {

@@ -3,10 +3,8 @@
 
 #include <stdio.h>
 #include <string.h>
-#include <ctype.h>
 #include <stdlib.h>
-
-#define MAX_PRODUCTS 100
+#include <ctype.h>
 
 typedef struct {
     int   id;
@@ -16,20 +14,21 @@ typedef struct {
     int   quantity;
 } Product;
 
-typedef struct {
-    Product items[MAX_PRODUCTS];
-    int     count;
-} Database;
+typedef struct Node {
+    Product data;
+    struct Node *next;
+} Node;
 
 void printMenu(void);
 void clearInputBuffer(void);
-void printAll(const Database *db);
-void addProduct(Database *db);
 void readString(char *buf, int size);
-void deleteProduct(Database *db);
-void editProduct(Database *db);
-void searchByName(const Database *db);
-void searchByCategory(const Database *db);
-void searchByPriceRange(const Database *db);
+
+void printAll(const Node *head);
+void addProduct(Node **head);
+void deleteProduct(Node **head);
+void editProduct(Node *head);
+void searchByName(const Node *head);
+void searchByCategory(const Node *head);
+void searchByPriceRange(const Node *head);
 
 #endif
