@@ -1,18 +1,6 @@
-CC = gcc
-CFLAGS = -Wall -Wextra
-TARGET = garden
-SRCS = main.c garden.c storage.c
-OBJS = $(SRCS:.c=.o)
-HDRS = garden.h storage.h
 
-all: $(TARGET)
+comp:
+	gcc main.c garden.c storage.c -o garden
 
-$(TARGET): $(OBJS)
-	$(CC) $(CFLAGS) -o $(TARGET) $(OBJS)
-
-%.o: %.c $(HDRS)
-	$(CC) $(CFLAGS) -c $< -o $@
-
-clean:
-	rm -f $(OBJS) $(TARGET)
-
+use:
+	./garden
