@@ -1,1 +1,4 @@
-*.h
+garden.txt
+*.o
+garden
+garden.exe
