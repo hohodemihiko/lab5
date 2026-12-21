@@ -1,6 +1,8 @@
-
-comp:
+all:
 	gcc main.c garden.c storage.c -o garden
 
-use:
+run: all
 	./garden
+
+clean:
+	rm -f garden
